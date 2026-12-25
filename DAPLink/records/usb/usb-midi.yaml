@@ -1,0 +1,8 @@
+# Copyright (c) 2026 S-LiNK Consortium
+# SPDX-License-Identifier: Apache-2.0
+common:
+    macros:
+        - MIDI_ENDPOINT
+    sources:
+        usb:
+            - source/usb/midi

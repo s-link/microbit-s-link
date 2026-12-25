@@ -1,0 +1,22 @@
+# macOS
+.DS_Store
+
+# 作業用
+.claude/
+node_modules/
+
+# Python
+__pycache__/
+*.pyc
+
+# ターゲット FW（MakeCode）の生成物
+target_firmware/built/
+target_firmware/pxt_modules/
+
+# インターフェース FW（DAPLink）の生成物とビルド環境
+DAPLink/projectfiles/
+DAPLink/venv/
+toolchain/
+
+# ビルド済みの hex は GitHub の Releases に置く
+firmware/

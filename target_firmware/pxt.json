@@ -1,0 +1,14 @@
+{
+    "name": "slink2-target",
+    "version": "0.2.1",
+    "files": [
+        "main.ts"
+    ],
+    "supportedTargets": [
+        "microbit"
+    ],
+    "dependencies": {
+        "core": "*"
+    },
+    "testDependencies": {}
+}
