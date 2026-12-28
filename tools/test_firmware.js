@@ -73,7 +73,8 @@ check('上限ちょうどの 66 byte は枠として正しい', d.send(msg(HELLO
 // --- 未対応コマンドと必須フィールド -------------------------------------------
 check('INPUT_SUBSCRIBE は UNSUPPORTED_COMMAND', d.send(msg(0x11, [1, 0, ...u14(0x0500), 3, 1, 0, 0, 0, 0, 0])), errorMsg(1, 0x11, NONE, 0x7F, UNSUPPORTED_COMMAND))
 check('未割り当てのコマンド', d.send(msg(0x30, u14(8))), errorMsg(8, 0x30, NONE, 0x7F, UNSUPPORTED_COMMAND))
-check('READ の必須フィールドが足りない', d.send(msg(READ, [1, 0, 0, 2])), errorMsg(1, READ, NONE, 0x7F, BAD_REQUEST))
+check('READ の port がない（受信した機能番号を返す）', d.send(msg(READ, [1, 0, 0, 2])), errorMsg(1, READ, 0x0100, 0x7F, BAD_REQUEST))
+check('READ の機能番号が 1 byte しかない', d.send(msg(READ, [1, 0, 0])), errorMsg(1, READ, NONE, 0x7F, BAD_REQUEST))
 check('CAPABILITY の index がない', d.send(msg(CAPABILITY, [1, 0])), errorMsg(1, CAPABILITY, NONE, 0x7F, BAD_REQUEST))
 
 // --- CAPABILITY 前の DEVICE_RESET --------------------------------------------
@@ -217,6 +218,47 @@ d.send(write(4, 0x1001, 0, u14(45)))
 d.pinLog.length = 0
 for (let i = 0; i < 30; i++) { d.idle(100); d.send(write(4, 0x1001, 0, u14(999))) }
 check('値域違反のリクエストは監視時間を更新する', d.pinLog.length, 0)
+
+// --- 規格のテストベクタ（tools/spec/test-vectors.json）-------------------------
+// s-link-spec の test-vectors.json の複製。session の各ステップを、起動直後の機器に順に送る。
+// ベクタは「例の機器」（TEMP が port 0、MOTOR が port 3 など）のやりとりで、micro:bit とは
+// チャンネルの構成が違う。構成に左右されないステップは、応答がベクタとバイト列まで同じこと
+// を確かめる。左右されるステップは、下の表に理由を書き、応答が 1 件で transaction_id が
+// 合うことだけを確かめる。
+const vectors = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, 'spec', 'test-vectors.json'), 'utf8'))
+const DEVICE_SPECIFIC = {
+    3: 'チャンネルの一覧が違う',
+    4: 'TEMP は port 6 にある（port 0 は BAD_PORT）',
+    5: 'ACCEL は port 5 にある（port 1 は BAD_PORT）',
+    6: '端子の値が違う',
+    7: 'TEMP は port 6 だけ。未接続のセンサーは無い（BAD_PORT）',
+    10: 'MOTOR は無い（UNSUPPORTED_FUNCTION_ID）',
+    11: 'MOTOR は無い（UNSUPPORTED_FUNCTION_ID）',
+    12: 'MOTOR は無い（UNSUPPORTED_FUNCTION_ID）',
+    15: 'PORT_NAME を実装している',
+    17: 'デバイス ID が違う',
+    18: 'TEMP は port 6 にある。下で、余分な byte のない READ と同じ応答かを確かめる',
+}
+d = boot()
+check('テストベクタは 19 ステップ', vectors.session.exchanges.length, 19)
+const vectorAnswers = {}
+for (const x of vectors.session.exchanges) {
+    const answer = d.send(fromHex(x.request.bytes))
+    vectorAnswers[x.step] = answer
+    if (DEVICE_SPECIFIC[x.step]) {
+        const one = answer.length >= 10 && answer.indexOf(0xF7) == answer.length - 1
+        check(`ベクタ step ${x.step}（${DEVICE_SPECIFIC[x.step]}）: 応答は 1 件で、番号が合う`,
+            one ? answer[7] | (answer[8] << 7) : 'no single response', x.request.fields.transaction_id)
+    } else {
+        check(`ベクタ step ${x.step} ${x.name}`, answer, fromHex(x.response.bytes))
+    }
+}
+// step 18（定義より長い READ）は、後ろの byte を読み飛ばす。step 4（同じ READ）と、番号のほかは同じ応答になる
+check('ベクタ step 18: 余分な byte を読み飛ばす', vectorAnswers[18].map((b, i) => (i == 7 ? 0 : b)), vectorAnswers[4].map((b, i) => (i == 7 ? 0 : b)))
+// この機器のチャンネルでも同じ: TEMP（port 6）の READ に 1 byte 足しても、値が返る
+check('定義より長い READ（TEMP、port 6）', d.send(msg(READ, [...u14(20), ...u14(0x0304), 6, 0])), d.send(read(20, 0x0304, 6)))
+check('定義より長い HELLO', d.send(msg(HELLO, [...u14(21), 0])), msg(HELLO, [...u14(21), 2, 1, 0]))
+check('値が長い WRITE は BAD_REQUEST のまま', d.send(write(22, 0x1001, 0, [90, 0, 0])), errorMsg(22, WRITE, 0x1001, 0, BAD_REQUEST))
 
 console.log(failures ? `\n${failures} / ${checks} 件が不一致` : `${checks} 件すべて一致`)
 process.exit(failures ? 1 : 0)
