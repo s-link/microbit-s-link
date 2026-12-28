@@ -1,4 +1,4 @@
-// ../s-link-2.0-js（ホスト側ライブラリ）を、模擬環境で動かした main.ts につないで確かめる。
+// ../s-link-js（ホスト側ライブラリ）を、模擬環境で動かした main.ts につないで確かめる。
 //   node tools/test_with_library.mjs [ライブラリの場所]
 import { createRequire } from 'node:module'
 import { pathToFileURL } from 'node:url'
@@ -6,7 +6,7 @@ import path from 'node:path'
 
 const require = createRequire(import.meta.url)
 const { boot } = require('./firmware_sim.js')
-const lib = path.resolve(process.argv[2] || path.join(import.meta.dirname, '../../s-link-2.0-js'))
+const lib = path.resolve(process.argv[2] || path.join(import.meta.dirname, '../../s-link-js'))
 const { SLink } = await import(pathToFileURL(path.join(lib, 'src/s-link.js')).href)
 
 const dev = boot()
