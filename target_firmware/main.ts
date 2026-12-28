@@ -514,7 +514,13 @@ function processMessage(): void {
         return
     }
     if (len < need) {
-        sendError(cmd, FID_NONE, PORT_NONE, ERR_BAD_REQUEST)
+        // 受信できた欄だけを返す（§5.14）。機能番号が 2 byte そろっていれば、その値。
+        // port が届いていれば必須フィールドは足りているので、ここでは port は常に「該当なし」
+        let fid = FID_NONE
+        if ((cmd == CMD_READ || cmd == CMD_WRITE || cmd == CMD_CHANNEL_ELECTRICAL) && len >= 4) {
+            fid = rx.getUint8(RX_HEADER + 2) | (rx.getUint8(RX_HEADER + 3) << 7)
+        }
+        sendError(cmd, fid, PORT_NONE, ERR_BAD_REQUEST)
         return
     }
     lastRequestTime = input.runningTime()
