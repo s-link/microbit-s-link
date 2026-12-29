@@ -117,7 +117,7 @@ python3 tools/slink2_probe.py --timeout-test 0  # 送信を止め、2 秒後に 
 
 ここから下は、S-LiNK 2.0 のアプリを作る人と、このファームウェアを変更する人向けです。
 
-準拠する規格: [s-link-spec](https://github.com/s-link/s-link-spec) の規格書・機能表 版 0.4（DRAFT、`version_minor` 2）。
+準拠する規格: [s-link-spec](https://github.com/s-link/s-link-spec) の規格書・機能表 版 0.6（DRAFT、`version_minor` 2）。
 版 0.3 以前のホストとは通信できません（コマンド番号とチャンネルディスクリプターの形式が違います）。
 
 以下では、メイン側のチップを「ターゲット」、USB 側のチップを「インターフェース」、それぞれのファームウェアを「ターゲット FW」「インターフェース FW」と呼びます。
