@@ -218,6 +218,8 @@ d.send(write(4, 0x1001, 0, u14(45)))
 d.pinLog.length = 0
 for (let i = 0; i < 30; i++) { d.idle(100); d.send(write(4, 0x1001, 0, u14(999))) }
 check('値域違反のリクエストは監視時間を更新する', d.pinLog.length, 0)
+for (let i = 0; i < 30; i++) { d.idle(100); d.send(msg(READ, [5, 0, ...u14(0x0102)])) }
+check('必須フィールドが足りないリクエストも監視時間を更新する（箇条 8）', d.pinLog.length, 0)
 
 // --- 規格のテストベクタ（tools/spec/test-vectors.json）-------------------------
 // s-link-spec の test-vectors.json の複製。session の各ステップを、起動直後の機器に順に送る。

@@ -503,13 +503,16 @@ function processMessage(): void {
     // デバイス送信専用のコマンドと、transaction_id を読み取れない短いメッセージは破棄
     if (isDeviceOnlyCommand(cmd) || len < 2) return
 
-    // 必須フィールドの長さ。足りなければ形式不正（監視時間は更新しない）
+    // ここまで来たメッセージは、形式の整ったリクエスト。このあと ERROR を返す場合も含めて、
+    // 通信途絶の監視時間を更新する（§8）
+    lastRequestTime = input.runningTime()
+
+    // 必須フィールドの長さ。足りなければ BAD_REQUEST（§5.14.2 の判定順 3）
     let need = 2
     if (cmd == CMD_CAPABILITY || cmd == CMD_PORT_NAME || cmd == CMD_PORT_RELEASE) need = 3
     else if (cmd == CMD_READ || cmd == CMD_WRITE || cmd == CMD_CHANNEL_ELECTRICAL) need = 5
     const known = cmd <= CMD_KEEPALIVE || cmd == CMD_READ || cmd == CMD_WRITE || cmd == CMD_PORT_RELEASE
     if (!known) {
-        lastRequestTime = input.runningTime()
         sendError(cmd, FID_NONE, PORT_NONE, ERR_UNSUPPORTED_COMMAND)   // 状態変化通知もここ
         return
     }
@@ -523,7 +526,6 @@ function processMessage(): void {
         sendError(cmd, fid, PORT_NONE, ERR_BAD_REQUEST)
         return
     }
-    lastRequestTime = input.runningTime()
 
     const a = rx.getUint8(RX_HEADER + 2)          // 3 番目のフィールド（index / port / function_id 下位）
     if (cmd == CMD_HELLO) {
