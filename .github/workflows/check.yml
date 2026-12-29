@@ -1,0 +1,27 @@
+# ファームウェアを模擬環境で動かし、規格書の記載と、ホスト側ライブラリ（s-link-js）の両方と照合する。
+name: check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: s-link-js を取得
+        uses: actions/checkout@v4
+        with:
+          repository: s-link/s-link-js
+          path: s-link-js
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: TypeScript を入れる（模擬環境が main.ts の変換に使う）
+        run: npm install --no-save typescript@5
+      - name: 規格書の記載と照合
+        run: node tools/test_firmware.js
+      - name: s-link-js につないで確かめる
+        run: node tools/test_with_library.mjs s-link-js
