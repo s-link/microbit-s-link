@@ -31,6 +31,14 @@
 const char * const board_id_mb_1_3 = "9900";
 const char * const board_id_mb_1_5 = "9901";
 
+// Declared (weak) in intelhex.c. A universal hex tags each block with the
+// board ID it is for, and only blocks matching one of these two are written.
+// MakeCode tags the micro:bit V1 block with 0x9900 for both V1.3 and V1.5.
+// Without these the IDs stay 0, every block is skipped and the transfer
+// fails as "incomplete".
+uint16_t board_id_hex_default = 0x9900;
+uint16_t board_id_hex = 0x9900;
+
 typedef enum {
     BOARD_VERSION_1_3 = 0,
     BOARD_VERSION_1_5 = 1,
@@ -59,6 +67,7 @@ static void set_board_id(mb_version_t board_version) {
             break;
         case BOARD_VERSION_1_5:
             g_board_info.target_cfg->rt_board_id = board_id_mb_1_5;
+            board_id_hex = 0x9901;
             break;
         default:
             g_board_info.target_cfg->rt_board_id = board_id_mb_1_5;
