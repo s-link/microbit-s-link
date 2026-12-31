@@ -9,8 +9,8 @@ S-LiNK 化では、この両方のファームウェアを書き換えます。
 USB 側は改造した DAPLink に入れ替え、パソコンから MIDI 機器「micro:bit S-LiNK」として見えるようにします。
 2 つのチップの間はシリアル通信でつながっています。
 
-> センサーとボタンを読む使い方は、micro:bit V2.00 と V2.2x の実機で確かめています。
-> サーボなどの出力は、実機ではまだ確かめていません（[確認の状況](#確認の状況)）。
+> micro:bit V2.00 と V2.20 の実機で、入力（ボタン・センサー・端子）と出力（`LEVEL`、`SERVO`）を確かめています（Mac、Chromebook、iPad。[確認の状況](#確認の状況)）。
+> V1.5 の実機でも、入力と出力を確かめています。V1.3 は、実機では確かめていません。
 > いつでも[元に戻せます](#元に戻す)。
 
 このプロジェクトは Micro:bit Educational Foundation と Arm の公認ではありません。
@@ -22,11 +22,12 @@ micro:bit は Micro:bit Educational Foundation の商標です。
 |---|---|---|---|
 | V2.00 | `9796990b` | ○ | `slink2-interface-kl27z-v0.1.2.hex` |
 | V2.2x（V2.20、V2.21 など） | `6e052820` | ○ | `slink2-interface-nrf52820-v0.1.1.hex` |
-| V1.x | 上のどちらでもない | × | なし |
+| V1.5 | `97969901` | ○ | `slink2-interface-kl26z-v0.1.1.hex` |
+| V1.3 | `97969901` | 実機では未確認（V1.5 と同じファイルを使う） | `slink2-interface-kl26z-v0.1.1.hex` |
 
 バージョンは、次のどちらかで見分けます。
 
-- micro:bit の裏面の印字（`V2.00`、`V2.21` など）。
+- micro:bit の裏面の印字（`V2.00`、`V2.21`、`V1.5` など）。
 - micro:bit を USB でつなぐと現れる `MICROBIT` ドライブの `DETAILS.TXT` を開き、`HIC ID:` の行を見る。
 
 ## 書き込み
@@ -45,10 +46,12 @@ micro:bit は Micro:bit Educational Foundation の商標です。
 
 **2. メイン側を書き込む**
 
-1. `slink2-target-v0.2.1.hex` を、`MICROBIT` ドライブにドラッグします（MakeCode のプログラムを入れるときと同じです）。
+1. `slink2-target-v0.2.4.hex` を、`MICROBIT` ドライブにドラッグします（MakeCode のプログラムを入れるときと同じです）。
 2. 書き込みが終わると、LED は何も光らないままになります。これで正常です。
 
 USB 側は一度書き込めば、メイン側を新しい版にするときも書き直す必要はありません。
+
+V1.5・V1.3 では、メイン側は v0.2.4 以降、USB 側は v0.1.1 以降を使ってください。それより前の版とは、2 つのチップの間の通信速度が違い、組みあわせると通信できません。
 
 ### S-LiNK 化しているあいだ、使えなくなるもの
 
@@ -83,9 +86,9 @@ micro:bit は、パソコンから `micro:bit S-LiNK` という名前の MIDI �
 3. `education.s-link.microbit-s-link` という機器が現れ、ボタン・加速度・温度・明るさと P0〜P2 の値が表示されれば、動いています。
 
 - micro:bit が手元になくても、「シミュレーターに接続」を押すとページの動きを試せます。
-- iPad の Safari は、ブラウザーから MIDI 機器を使うしくみ（Web MIDI）に対応していないので、このページは使えません。
+- iPad の Safari は、ブラウザーから MIDI 機器を使うしくみ（Web MIDI）に対応していないので、このページは使えません。Web MIDI に対応したブラウザー（Scrub）からは使えます。
 - 学校のネットワークでは、フィルタリングでこのページ（github.io）が開けないことがあります。
-- 確かめたのは macOS です。Windows と Chromebook では確かめていません。
+- 確かめたのは macOS、Windows、Chromebook、iPad（Scrub）です。
 
 ### コマンドで確かめる（macOS）
 
@@ -104,14 +107,23 @@ python3 tools/slink2_probe.py --timeout-test 0  # 送信を止め、2 秒後に 
 
 | 項目 | 状況 |
 |---|---|
-| 模擬環境での応答（110 件）、ホスト側ライブラリとの結合 | 確認済み |
-| V2.00 の実機で、接続と、ボタン・センサー・端子の入力の読み取り | 確認済み（macOS、確認用ページから。USB 側 v0.1.2、メイン側 v0.2.1） |
-| P0〜P2 の出力（`LEVEL`、`SERVO`） | 実機では未確認 |
-| 命令が 2 秒途絶えたときの出力の自動解放 | 実機では未確認 |
-| V2.2x の実機で、接続と入力の読み取り | 確認済み（USB 側 v0.1.1、メイン側 v0.2.1） |
-| 明るさ（`ILLUM`）の値 | 概算。照度計での校正をしていない |
-| パソコンのスリープから復帰したあとの通信 | 実機では未確認 |
-| Windows、Chromebook からの接続 | 未確認 |
+| 模擬環境での応答（136 件）、ホスト側ライブラリとの結合 | 確認済み |
+| V2.00 と V2.20 の実機で、接続と、ボタン・センサー・端子の入力の読み取り | 確認済み |
+| V2.00 と V2.20 の実機で、P0〜P2 の出力（`LEVEL`、`SERVO`） | 確認済み（サーボは電源を別に取る） |
+| V2.00 と V2.20 の実機で、命令が 2 秒途絶えたときの出力の自動解放 | 確認済み |
+| V2.00 と V2.20 の実機で、パソコンのスリープから復帰したあとの通信 | 確認済み |
+| Chromebook、iPad（ブラウザーは Scrub）からの接続 | 確認済み（V2.00、V2.20、V1.5） |
+| V1.5 の実機で、接続と、ボタン・センサー・端子の入力の読み取り | 確認済み（macOS。確認用ページと、同梱の道具から） |
+| V1.5 の実機で、全入力を 0.5 秒ごとに読みつづけたときのエラー | 同梱の道具で 2 分・3346 回読んで 0 件。確認用ページでも、値のエラーが出ないことを確認 |
+| V1.5 の実機で、P0〜P2 の出力（`LEVEL`、`SERVO`） | 確認済み |
+| V1.5 の実機で、命令が 2 秒途絶えたときの出力の自動解放 | 確認済み |
+| V1.5 の実機で、パソコンのスリープから復帰したあとの通信 | 確認済み |
+| V1.3 の実機 | 未確認 |
+| 明るさ（`ILLUM`）の値 | 概算。micro:bit の光センサーは値のばらつきが大きく、照度計での校正はしていない |
+| Windows からの接続 | 確認済み |
+
+実機で確かめた版は、V2.00 と V2.20 がメイン側 v0.2.2（2026-12-31。USB 側は V2.00 が v0.1.2、V2.20 が v0.1.1）、V1.5 がメイン側 v0.2.4 と USB 側 v0.1.1 です（2027-01-01）。
+メイン側 v0.2.4 は、V2.00 と V2.20 の実機でも動くことを確かめています（2027-01-01。v0.2.2 からの変更は、V1 向けのものです）。
 
 ---
 
@@ -159,9 +171,21 @@ python3 tools/slink2_probe.py --timeout-test 0  # 送信を止め、2 秒後に 
 ## 構成
 
 ```
-ターゲット（nRF52833）──UART 115200──> インターフェース（KL27Z / nRF52820）──USB-MIDI──> ホスト
- S-LiNK 2.0 のリクエストに応答          MIDI のバイト列を USB-MIDI に詰め替えるだけ
+ターゲット ──UART──> インターフェース ──USB-MIDI──> ホスト
+ S-LiNK 2.0 のリクエストに応答    MIDI のバイト列を USB-MIDI に詰め替えるだけ
 ```
+
+| micro:bit | ターゲット | インターフェース | UART の速度 |
+|---|---|---|---|
+| V2.00 | nRF52833 | KL27Z | 115200 bps |
+| V2.2x | nRF52833 | nRF52820 | 115200 bps |
+| V1.3、V1.5 | nRF51822 | KL26Z | 38400 bps |
+
+V1 のターゲット FW は、V2 と次の点が違います（`main.ts` と `pxt.json`）。
+
+- UART は 38400 bps です。V1 では、LED の表示の割りこみが受信の割りこみを待たせる時間が長く、115200 bps では受信があふれてリクエストが壊れることがありました（V1.5 で、全入力を 0.5 秒ごとに読んで 0.3〜0.6 %）。
+- Bluetooth を止めています。有効のままだと、起動した直後にメモリー不足（エラー 020）で止まります。
+- `serial.redirectToUSB()` を呼びません。呼ぶと、ホストが送信している最中に起動したとき、リセットするまで受信できなくなることがありました。
 
 | フォルダ | 内容 |
 |---|---|
@@ -184,6 +208,10 @@ python3 tools/slink2_probe.py --timeout-test 0  # 送信を止め、2 秒後に 
 | `source/daplink/info.c` | 変更 | USB のシリアル番号の末尾に `SLK2` を付ける（OS が正規の micro:bit と別の機器として扱うように） |
 | `records/usb/usb-midi.yaml` | 追加 | ビルドの定義 |
 | `records/board/microbitv2.yaml`、`records/board/microbitv2_nrf52820.yaml`、`projects.yaml` | 変更 | `kl27z_microbit_if` と `nrf52820_microbit_if` に USB-MIDI を追加 |
+| `source/hic_hal/freescale/kl26z/usb_config.c` | 変更 | micro:bit V1（KL26Z）用の、MIDI のインターフェースとエンドポイントの定義、MIDI ポート名 |
+| `source/board/microbitv1/midi_bridge.h`<br>`source/board/microbitv1/midi_bridge.c` | 追加 | micro:bit V1 用の、ターゲットの UART ⇄ USB-MIDI の橋渡し（38400 bps） |
+| `source/board/microbit.c` | 変更 | micro:bit V1 で橋渡しの処理を周期的に呼ぶ。V1 用と V2 用をまとめた hex（ユニバーサル hex）から、V1 用の部分を書き込めるようにする |
+| `records/board/microbit.yaml`、`projects.yaml` | 変更 | `kl26z_microbit_if` に USB-MIDI を追加 |
 
 ## テスト
 
@@ -191,7 +219,7 @@ python3 tools/slink2_probe.py --timeout-test 0  # 送信を止め、2 秒後に 
 node tools/test_firmware.js
 ```
 
-`main.ts` を模擬環境（`tools/firmware_sim.js`）で動かし、リクエストへの応答を規格書の記載と照合します（110 件）。
+`main.ts` を模擬環境（`tools/firmware_sim.js`）で動かし、リクエストへの応答を規格書の記載と照合します（136 件）。
 端子の電気的な動作と USB-MIDI の経路は対象外です。
 
 ```sh
@@ -224,7 +252,7 @@ venv/bin/pip install -r requirements.txt
 
 BIN=<xPack GCC を展開したフォルダ>/bin/
 export PATH="$PWD/venv/bin:$BIN:$PATH"
-progen generate -t make_gcc_arm -p kl27z_microbit_if      # v2.2x は nrf52820_microbit_if
+progen generate -t make_gcc_arm -p kl27z_microbit_if      # V2.2x は nrf52820_microbit_if、V1 は kl26z_microbit_if
 cd projectfiles/make_gcc_arm/kl27z_microbit_if
 make TOOLCHAIN_BINPATH="$BIN" -j8      # → build/kl27z_microbit_if_crc.hex
 ```

@@ -4,6 +4,7 @@
  *
  * DAPLink Interface Firmware
  * Copyright (c) 2009-2019, ARM Limited, All Rights Reserved
+ * Modified for S-LiNK 2.0 (USB-MIDI support), 2026, S-LiNK Consortium
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License"); you may
@@ -23,9 +24,20 @@
 #include "DAP.h"
 #include "target_family.h"
 #include "target_board.h"
+#if defined(MIDI_ENDPOINT)
+#include "midi_bridge.h"
+#endif
 
 const char * const board_id_mb_1_3 = "9900";
 const char * const board_id_mb_1_5 = "9901";
+
+// Declared (weak) in intelhex.c. A universal hex tags each block with the
+// board ID it is for, and only blocks matching one of these two are written.
+// MakeCode tags the micro:bit V1 block with 0x9900 for both V1.3 and V1.5.
+// Without these the IDs stay 0, every block is skipped and the transfer
+// fails as "incomplete".
+uint16_t board_id_hex_default = 0x9900;
+uint16_t board_id_hex = 0x9900;
 
 typedef enum {
     BOARD_VERSION_1_3 = 0,
@@ -55,6 +67,7 @@ static void set_board_id(mb_version_t board_version) {
             break;
         case BOARD_VERSION_1_5:
             g_board_info.target_cfg->rt_board_id = board_id_mb_1_5;
+            board_id_hex = 0x9901;
             break;
         default:
             g_board_info.target_cfg->rt_board_id = board_id_mb_1_5;
@@ -68,6 +81,15 @@ static void prerun_board_config(void) {
     mb_version_t board_version = (mb_version_t)read_board_type_pin();
     set_board_id(board_version);
 }
+
+#if defined(MIDI_ENDPOINT)
+// Overrides the weak hook in main_interface.c
+void board_30ms_hook(void)
+{
+    /* Pump the target(nRF51822) UART -> USB-MIDI bridge once per tick. */
+    midi_bridge_process();
+}
+#endif
 
 extern target_cfg_t target_device_nrf51822_16;
 

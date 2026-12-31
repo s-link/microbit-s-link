@@ -4,6 +4,7 @@
  *
  * DAPLink Interface Firmware
  * Copyright (c) 2009-2019, ARM Limited, All Rights Reserved
+ * Modified for S-LiNK 2.0 (USB-MIDI support), 2026, S-LiNK Consortium
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License"); you may
@@ -68,6 +69,7 @@
 //       <i> when the device is fully operational (bMaxPower)
 //   </h>
 #define USBD_CFGDESC_BMATTRIBUTES   0x80
+
 #if !defined(BOARD_USB_BMAXPOWER)
 #define USBD_CFGDESC_BMAXPOWER      0xFA
 #else
@@ -402,9 +404,30 @@
 #define USBD_BULK_STRDESC            L"CMSIS-DAP v2"
 
 
+/* USB-MIDI Configuration (S-LiNK 2.0 over USB-MIDI) ---------------------------*/
+// MIDI_ENDPOINT is supplied by records/usb/usb-midi.yaml when the class is built.
+#ifndef MIDI_ENDPOINT
+#define MIDI_ENDPOINT 0
+#endif
+#define USBD_MIDI_ENABLE             MIDI_ENDPOINT
+#define USBD_MIDI_EP_BULKIN          6       /* free EP pair on KL26Z (1-5 used) */
+#define USBD_MIDI_EP_BULKOUT         6
+#define USBD_MIDI_WMAXPACKETSIZE     64
+#define USBD_MIDI_HS_ENABLE          0
+#define USBD_MIDI_HS_WMAXPACKETSIZE  64
+#define USBD_MIDI_CIF_STRDESC        L"micro:bit MIDI"   /* AudioControl  */
+#define USBD_MIDI_SIF_STRDESC        L"micro:bit MIDI"   /* MIDIStreaming */
+/* Embedded MIDI jack name. macOS builds the MIDI endpoint (= Web MIDI port.name)
+ * from the embedded jack's iJack string, NOT from the USB product string.
+ * S-LiNK 2.0 hosts find devices with HELLO and do not filter by port name, so
+ * this is only what the user sees in a port list. */
+#define USBD_MIDI_JACK_STRDESC       L"micro:bit S-LiNK"
+
+
 /* USB Device Calculations ---------------------------------------------------*/
 
-#define USBD_IF_NUM_MAX             (USBD_BULK_ENABLE+USBD_WEBUSB_ENABLE+USBD_HID_ENABLE+USBD_MSC_ENABLE+(USBD_ADC_ENABLE*2)+(USBD_CDC_ACM_ENABLE*2)+USBD_CLS_ENABLE)
+// MIDI contributes 2 interfaces (AudioControl + MIDIStreaming).
+#define USBD_IF_NUM_MAX             (USBD_BULK_ENABLE+USBD_WEBUSB_ENABLE+USBD_HID_ENABLE+USBD_MSC_ENABLE+(USBD_ADC_ENABLE*2)+(USBD_CDC_ACM_ENABLE*2)+(USBD_MIDI_ENABLE*2)+USBD_CLS_ENABLE)
 #define USBD_MULTI_IF               (USBD_CDC_ACM_ENABLE*(USBD_HID_ENABLE|USBD_MSC_ENABLE|USBD_ADC_ENABLE|USBD_CLS_ENABLE|USBD_WEBUSB_ENABLE|USBD_BULK_ENABLE))
 // #define MAX(x, y)                   (((x) < (y)) ? (y) : (x))
 #define USBD_EP_NUM_CALC0           MAX((USBD_HID_ENABLE    *(USBD_HID_EP_INTIN     )), (USBD_HID_ENABLE    *(USBD_HID_EP_INTOUT!=0)*(USBD_HID_EP_INTOUT)))
@@ -415,7 +438,9 @@
 #define USBD_EP_NUM_CALC5           MAX(USBD_EP_NUM_CALC2, USBD_EP_NUM_CALC3)
 #define USBD_EP_NUM_CALC6           MAX(USBD_EP_NUM_CALC4, USBD_EP_NUM_CALC5)
 #define USBD_EP_NUM_CALC7           MAX((USBD_BULK_ENABLE*(USBD_BULK_EP_BULKIN)), (USBD_BULK_ENABLE*(USBD_BULK_EP_BULKOUT)))
-#define USBD_EP_NUM                 MAX(USBD_EP_NUM_CALC6, USBD_EP_NUM_CALC7)
+#define USBD_EP_NUM_CALC8           MAX((USBD_MIDI_ENABLE*(USBD_MIDI_EP_BULKIN)), (USBD_MIDI_ENABLE*(USBD_MIDI_EP_BULKOUT)))
+#define USBD_EP_NUM_CALC9           MAX(USBD_EP_NUM_CALC6, USBD_EP_NUM_CALC7)
+#define USBD_EP_NUM                 MAX(USBD_EP_NUM_CALC9, USBD_EP_NUM_CALC8)
 
 #if    (USBD_HID_ENABLE)
 #if    (USBD_MSC_ENABLE)
@@ -489,6 +514,8 @@
 #define USBD_WEBUSB_IF_STR_NUM     (3+USBD_STRDESC_SER_ENABLE+USBD_ADC_ENABLE*3+USBD_CDC_ACM_ENABLE*2+USBD_HID_ENABLE)
 #define USBD_MSC_IF_STR_NUM        (3+USBD_STRDESC_SER_ENABLE+USBD_ADC_ENABLE*3+USBD_CDC_ACM_ENABLE*2+USBD_HID_ENABLE+USBD_WEBUSB_ENABLE)
 #define USBD_BULK_IF_STR_NUM       (3+USBD_STRDESC_SER_ENABLE+USBD_ADC_ENABLE*3+USBD_CDC_ACM_ENABLE*2+USBD_HID_ENABLE+USBD_WEBUSB_ENABLE+USBD_MSC_ENABLE)
+/* MIDI jack string is appended last in the string table (usb_lib.c). */
+#define USBD_MIDI_JACK_STR_NUM     (3+USBD_STRDESC_SER_ENABLE+USBD_ADC_ENABLE*3+USBD_CDC_ACM_ENABLE*2+USBD_HID_ENABLE+USBD_WEBUSB_ENABLE+USBD_MSC_ENABLE+USBD_BULK_ENABLE)
 
 #if    (USBD_HID_ENABLE)
 #if    (USBD_HID_HS_ENABLE)
@@ -541,11 +568,21 @@
 #else
 #define USBD_BULK_MAX_PACKET        (0)
 #endif
+#if    (USBD_MIDI_ENABLE)
+#if    (USBD_MIDI_HS_ENABLE)
+#define USBD_MIDI_MAX_PACKET       ((USBD_MIDI_HS_WMAXPACKETSIZE > USBD_MIDI_WMAXPACKETSIZE) ? USBD_MIDI_HS_WMAXPACKETSIZE : USBD_MIDI_WMAXPACKETSIZE)
+#else
+#define USBD_MIDI_MAX_PACKET        (USBD_MIDI_WMAXPACKETSIZE)
+#endif
+#else
+#define USBD_MIDI_MAX_PACKET        (0)
+#endif
 #define USBD_MAX_PACKET_CALC0     ((USBD_HID_MAX_PACKET   > USBD_HID_MAX_PACKET      ) ? (USBD_HID_MAX_PACKET  ) : (USBD_HID_MAX_PACKET      ))
 #define USBD_MAX_PACKET_CALC1     ((USBD_ADC_MAX_PACKET   > USBD_CDC_ACM_MAX_PACKET  ) ? (USBD_ADC_MAX_PACKET  ) : (USBD_CDC_ACM_MAX_PACKET  ))
 #define USBD_MAX_PACKET_CALC2     ((USBD_MAX_PACKET_CALC0 > USBD_MAX_PACKET_CALC1    ) ? (USBD_MAX_PACKET_CALC0) : (USBD_MAX_PACKET_CALC1    ))
 #define USBD_MAX_PACKET_CALC3     ((USBD_BULK_MAX_PACKET > USBD_CDC_ACM_MAX_PACKET1 ) ? (USBD_BULK_MAX_PACKET) : (USBD_CDC_ACM_MAX_PACKET1 ))
-#define USBD_MAX_PACKET           ((USBD_MAX_PACKET_CALC3 > USBD_MAX_PACKET_CALC2    ) ? (USBD_MAX_PACKET_CALC3) : (USBD_MAX_PACKET_CALC2    ))
+#define USBD_MAX_PACKET_CALC4     ((USBD_MAX_PACKET_CALC3 > USBD_MIDI_MAX_PACKET     ) ? (USBD_MAX_PACKET_CALC3) : (USBD_MIDI_MAX_PACKET     ))
+#define USBD_MAX_PACKET           ((USBD_MAX_PACKET_CALC4 > USBD_MAX_PACKET_CALC2    ) ? (USBD_MAX_PACKET_CALC4) : (USBD_MAX_PACKET_CALC2    ))
 
 
 /*------------------------------------------------------------------------------

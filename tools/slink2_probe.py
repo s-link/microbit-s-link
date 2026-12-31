@@ -17,6 +17,7 @@
 送受信したバイト列は -v で表示する。
 """
 import argparse
+import os
 import ctypes
 import ctypes.util
 import sys
@@ -395,4 +396,8 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    code = main()
+    sys.stdout.flush()
+    # 通常の終了処理を通すと、片づけの最中に CoreMIDI の受信スレッドがコールバックを呼び、
+    # Python が落ちることがある（「Python が予期しない理由で終了しました」）。片づけを通さずに終える
+    os._exit(code or 0)

@@ -47,7 +47,7 @@ function boot() {
         hex: strings => makeBuffer(strings[0].match(/../g).map(h => parseInt(h, 16))),
         AnalogPin: { P0: 0, P1: 1, P2: 2 }, DigitalPin: { P0: 0, P1: 1, P2: 2 },
         Button: { A: 'A', B: 'B' }, Dimension: { X: 0, Y: 1, Z: 2 },
-        PinPullMode: { PullUp: 'up', PullNone: 'none' }, BaudRate: { BaudRate115200: 115200 },
+        PinPullMode: { PullUp: 'up', PullNone: 'none' }, BaudRate: { BaudRate115200: 115200, BaudRate38400: 38400 },
         pins: {
             createBuffer: n => makeBuffer(new Array(n).fill(0)),
             analogReadPin: p => { dev.pinLog.push(`analogRead P${p}`); return dev.analog[p] },
@@ -68,7 +68,7 @@ function boot() {
             temperature: () => dev.temperature,
             lightLevel: () => dev.light,
         },
-        control: { inBackground() {}, deviceSerialNumber: () => dev.serialNumber | 0 },
+        control: { inBackground() {}, deviceSerialNumber: () => dev.serialNumber | 0, hardwareVersion: () => "2.0" },
         basic: { clearScreen() {}, pause() {} },
         led: { enable() {} },
     }

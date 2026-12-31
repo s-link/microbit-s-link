@@ -1,6 +1,6 @@
 {
     "name": "slink2-target",
-    "version": "0.2.1",
+    "version": "0.2.4",
     "files": [
         "main.ts"
     ],
@@ -10,5 +10,14 @@
     "dependencies": {
         "core": "*"
     },
-    "testDependencies": {}
+    "testDependencies": {},
+    "yotta": {
+        "config": {
+            "microbit-dal": {
+                "bluetooth": {
+                    "enabled": 0
+                }
+            }
+        }
+    }
 }

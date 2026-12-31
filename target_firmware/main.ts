@@ -21,7 +21,7 @@
 
 // --- 機器情報 ---------------------------------------------------------------
 const MODEL_ID_STR = "education.s-link.microbit-s-link"
-const FIRMWARE_VERSION_STR = "0.2.1"
+const FIRMWARE_VERSION_STR = "0.2.4"
 const VERSION_MINOR = 2                    // 規格書 版 0.4
 const FUNCTION_TABLE_REVISION = 1          // 機能表 版 0.4
 
@@ -602,8 +602,17 @@ function poll(): void {
 }
 
 // --- 初期化 -----------------------------------------------------------------
-serial.setBaudRate(BaudRate.BaudRate115200)       // インターフェース FW の MIDI ブリッジと一致させる
-serial.redirectToUSB()
+// 通信速度は、インターフェース FW の MIDI ブリッジと一致させる。
+// micro:bit V1 だけ 38400 bps に下げる。V1 では、LED の表示の割りこみが UART の受信の割りこみを
+// 待たせる時間が長く、115200 bps では受信があふれてリクエストが壊れることがあった
+// （全入力を 500 ms ごとに読んで 0.3〜0.6 %。38400 bps では 8344 回で 0 件）。
+const IS_V1 = control.hardwareVersion().charAt(0) == "1"
+serial.setBaudRate(IS_V1 ? BaudRate.BaudRate38400 : BaudRate.BaudRate115200)
+// V1 では serial.redirectToUSB() を呼ばない。シリアルは初めから USB 側につながっている。
+// V1 では、呼ぶと UART が初期化しなおされ、それまでに届いていた 1 byte を読まないまま
+// 受信の印だけが消える。そうなると、リセットするまで何も受信できない
+// （ホストが送信している最中に起動すると起きた）。
+if (!IS_V1) serial.redirectToUSB()
 serial.setRxBufferSize(250)                       // 既定の 20 byte では連続するリクエストがあふれる
 serial.setTxBufferSize(128)
 
