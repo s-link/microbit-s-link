@@ -10,5 +10,14 @@
     "dependencies": {
         "core": "*"
     },
-    "testDependencies": {}
+    "testDependencies": {},
+    "yotta": {
+        "config": {
+            "microbit-dal": {
+                "bluetooth": {
+                    "enabled": 0
+                }
+            }
+        }
+    }
 }
