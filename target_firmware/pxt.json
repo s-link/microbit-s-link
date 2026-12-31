@@ -1,6 +1,6 @@
 {
     "name": "slink2-target",
-    "version": "0.2.3",
+    "version": "0.2.4",
     "files": [
         "main.ts"
     ],
