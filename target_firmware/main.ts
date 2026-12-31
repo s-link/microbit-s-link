@@ -603,7 +603,11 @@ function poll(): void {
 
 // --- 初期化 -----------------------------------------------------------------
 serial.setBaudRate(BaudRate.BaudRate115200)       // インターフェース FW の MIDI ブリッジと一致させる
-serial.redirectToUSB()
+// micro:bit V1 では serial.redirectToUSB() を呼ばない。シリアルは初めから USB 側につながっている。
+// V1 では、呼ぶと UART が初期化しなおされ、それまでに届いていた 1 byte を読まないまま
+// 受信の印だけが消える。そうなると、リセットするまで何も受信できない
+// （ホストが送信している最中に起動すると起きた）。
+if (control.hardwareVersion().charAt(0) != "1") serial.redirectToUSB()
 serial.setRxBufferSize(250)                       // 既定の 20 byte では連続するリクエストがあふれる
 serial.setTxBufferSize(128)
 

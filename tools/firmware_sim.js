@@ -68,7 +68,7 @@ function boot() {
             temperature: () => dev.temperature,
             lightLevel: () => dev.light,
         },
-        control: { inBackground() {}, deviceSerialNumber: () => dev.serialNumber | 0 },
+        control: { inBackground() {}, deviceSerialNumber: () => dev.serialNumber | 0, hardwareVersion: () => "2.0" },
         basic: { clearScreen() {}, pause() {} },
         led: { enable() {} },
     }
