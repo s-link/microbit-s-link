@@ -122,7 +122,7 @@ check('問い合わせでは端子を操作しない', d.pinLog.length, 0)
 const ascii = r => String.fromCharCode(...r.slice(9, -1))
 check('MODEL_ID', ascii(d.send(msg(0x01, u14(3)))), 'education.s-link.microbit-s-link')
 check('DEVICE_ID', ascii(d.send(msg(0x02, u14(3)))), '12AB34CD')
-check('FIRMWARE_VERSION', ascii(d.send(msg(0x03, u14(3)))), '0.2.1')
+check('FIRMWARE_VERSION', ascii(d.send(msg(0x03, u14(3)))), '0.2.2')
 d.serialNumber = 0x89ABCDEF
 check('DEVICE_ID（最上位ビットが 1 の番号）', ascii(d.send(msg(0x02, u14(3)))), '89ABCDEF')
 const names = []
