@@ -24,8 +24,13 @@
 #include "usbd_midi.h"
 
 /* Baud for the target link. Must match the target FW's serial.setBaudRate()
- * — see target_firmware/main.ts (115200). */
-#define MIDI_BRIDGE_BAUD   115200u
+ * — see target_firmware/main.ts (38400 on micro:bit V1).
+ *
+ * V1 uses 38400, not the 115200 of V2. On the V1 target (nRF51822) the LED
+ * display interrupt holds off the UART receive interrupt for longer than the
+ * 6-byte receive FIFO lasts at 115200, so requests arrived with bytes missing
+ * (measured on a V1.5: 0.3-0.6 % of requests at 115200, none at 38400). */
+#define MIDI_BRIDGE_BAUD   38400u
 
 /* The UART baud is normally configured only when a CDC host sets the line
  * coding (usbd_user_cdc_acm.c). In MIDI-only operation no CDC connection
