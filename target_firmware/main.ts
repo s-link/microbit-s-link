@@ -21,7 +21,7 @@
 
 // --- 機器情報 ---------------------------------------------------------------
 const MODEL_ID_STR = "education.s-link.microbit-s-link"
-const FIRMWARE_VERSION_STR = "0.2.1"
+const FIRMWARE_VERSION_STR = "0.2.2"
 const VERSION_MINOR = 2                    // 規格書 版 0.4
 const FUNCTION_TABLE_REVISION = 1          // 機能表 版 0.4
 
