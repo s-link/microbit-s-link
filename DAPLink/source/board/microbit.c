@@ -4,6 +4,7 @@
  *
  * DAPLink Interface Firmware
  * Copyright (c) 2009-2019, ARM Limited, All Rights Reserved
+ * Modified for S-LiNK 2.0 (USB-MIDI support), 2026, S-LiNK Consortium
  * SPDX-License-Identifier: Apache-2.0
  *
  * Licensed under the Apache License, Version 2.0 (the "License"); you may
@@ -23,6 +24,9 @@
 #include "DAP.h"
 #include "target_family.h"
 #include "target_board.h"
+#if defined(MIDI_ENDPOINT)
+#include "midi_bridge.h"
+#endif
 
 const char * const board_id_mb_1_3 = "9900";
 const char * const board_id_mb_1_5 = "9901";
@@ -68,6 +72,15 @@ static void prerun_board_config(void) {
     mb_version_t board_version = (mb_version_t)read_board_type_pin();
     set_board_id(board_version);
 }
+
+#if defined(MIDI_ENDPOINT)
+// Overrides the weak hook in main_interface.c
+void board_30ms_hook(void)
+{
+    /* Pump the target(nRF51822) UART -> USB-MIDI bridge once per tick. */
+    midi_bridge_process();
+}
+#endif
 
 extern target_cfg_t target_device_nrf51822_16;
 
